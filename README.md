@@ -75,3 +75,17 @@ songs = pd.read_parquet("data/song_meta.parquet")
 tags = pd.read_parquet("data/song_tags.parquet")
 bow = pd.read_parquet("data/song_bow.parquet")
 ```
+
+## Final recommendation: dynamic selector
+
+`python scripts/hybrid_selector.py` chooses, for each user, between the Apriori and the k-means clustering
+top-10. Both lists are scored by **mean cosine similarity** between each recommended song's LDA (K=7) topic mix and
+the user's lyrics profile (the mean topic mix of the songs they have heard); the higher score wins. Scores within
+`--margin` (0.01) are a tie and go to the method with the better validation hit rate.
+
+It needs the K=7, α = 1/K LDA model `data/k7_a0.143_b0.1_seed0/model.npz` (Gibbs, seed 0, β = 0.1, 200 sweeps), the run whose
+topics are named in `scripts/analyze_apriori_lda.py` (`TOPIC_NAMES`), and the cluster labels from
+`notebooks/clustering.ipynb` in `data/clustering/kmeans_k*_sph.parquet` (or `--clusters`). It uses the clustering
+notebook's split and eval users, mines the Apriori rules on that split on every run (~1 min), and writes
+`data/hybrid/selector_results.csv` (clustering vs. Apriori vs. selector vs. oracle). `--user 123` shows both lists
+and the choice for one user.
