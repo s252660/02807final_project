@@ -89,3 +89,37 @@ topics are named in `scripts/analyze_apriori_lda.py` (`TOPIC_NAMES`), and the cl
 notebook's split and eval users, mines the Apriori rules on that split on every run (~1 min), and writes
 `data/hybrid/selector_results.csv` (clustering vs. Apriori vs. selector vs. oracle). `--user 123` shows both lists
 and the choice for one user.
+
+## Clustering grid on the DTU HPC
+
+`notebooks/clustering.ipynb` and the HPC grid share their code in `scripts/clustering_lib.py`. The grid runs
+spherical k-means for k = 50…1000, binary vs IDF weighting and 5 seeds (90 tasks), chooses k by the
+one-standard-error rule on 10,000 validation users, and evaluates the choice against controls (most popular,
+random clusters with the same sizes, genre as clusters).
+
+1. On the HPC, clone the repository. On your laptop, from the repository root, copy the two input files
+   (`<user>` = your DTU user name, `<repo>` = the path of the clone on the HPC):
+
+   ```bash
+   scp data/filtered_100_10.npz data/song_meta.parquet <user>@transfer.gbar.dtu.dk:<repo>/data/
+   ```
+
+2. On an HPC login node, run one script. It creates `.venv` if needed, checks the data, and submits the grid
+   (`hpc/kmeans_grid.sh`) and the summary job that waits for it (`hpc/kmeans_grid_summary.sh`):
+
+   ```bash
+   bash hpc/run_clustering_grid.sh        # if Python is too old: module load python3/<version> first
+   ```
+
+   `bjobs` shows progress; logs are in `hpc/logs/`. Running the script again only redoes unfinished tasks.
+   One e-mail is sent when everything is done (default s224343@dtu.dk; another address:
+   `NOTIFY_EMAIL=you@dtu.dk bash hpc/run_clustering_grid.sh`).
+
+3. Copy the summary back (on your laptop) and open section 9 of the notebook:
+
+   ```bash
+   scp -r <user>@transfer.gbar.dtu.dk:<repo>/data/clustering/grid/summary data/clustering/grid/
+   ```
+
+One task by hand: `python scripts/run_kmeans_grid.py --k 300 --seed 0 --weighting binary`;
+the task list: `python scripts/run_kmeans_grid.py --list`.
