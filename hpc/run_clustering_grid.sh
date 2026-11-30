@@ -3,7 +3,7 @@
 #
 #     bash hpc/run_clustering_grid.sh
 #
-# 1. creates .venv from requirements.txt if it does not exist
+# 1. loads the python3 module and creates .venv with the packages the grid needs (or rebuilds a broken one)
 # 2. checks that the input data has been copied to data/
 # 3. submits the grid array (hpc/kmeans_grid.sh, 90 tasks) and the summary job (hpc/kmeans_grid_summary.sh),
 #    which starts automatically when the array has ended.
@@ -18,21 +18,29 @@ cd "$(dirname "$0")/.."
 NOTIFY_EMAIL="${NOTIFY_EMAIL:-s224343@dtu.dk}"
 
 # 1. Python environment
-if [ ! -x .venv/bin/python ]; then
-    if command -v module >/dev/null 2>&1; then
-        set +u   # module scripts use unset variables
-        module load "${PYTHON_MODULE:-python3}" || true   # e.g. PYTHON_MODULE=python3/3.12.4; see `module avail python3`
-        set -u
-    fi
+# The module is always loaded: the venv's python needs it, and the jobs inherit this environment from bsub.
+if command -v module >/dev/null 2>&1; then
+    set +u   # module scripts use unset variables
+    module load "${PYTHON_MODULE:-python3}" || true   # e.g. PYTHON_MODULE=python3/3.12.4; see `module avail python3`
+    set -u
+fi
+# The DTU python3 module sets PYTHONPATH to its own site-packages. Inside the venv that mixes the module's pip and
+# packages with the venv's ("cannot import name 'cli'"), so it must be unset here and in the jobs.
+unset PYTHONPATH
+PACKAGES="numpy scipy scikit-learn pandas pyarrow matplotlib"   # all the grid needs
+
+if ! .venv/bin/python -c "import numpy, scipy, sklearn, pandas, pyarrow, matplotlib" 2>/dev/null; then
     python3 -c 'import sys; assert sys.version_info >= (3, 10), sys.version' || {
         echo "Need Python >= 3.10. Load one first, e.g.: module load python3/3.12.4  (list: module avail python3)"; exit 1; }
-    echo "Creating .venv with $(python3 --version)"
+    echo "Creating .venv with $(python3 --version) (this takes a few minutes)"
+    rm -rf .venv                                   # also replaces a broken venv from an earlier attempt
     python3 -m venv .venv
-    .venv/bin/pip install --quiet --upgrade pip
-    .venv/bin/pip install --quiet -r requirements.txt
+    .venv/bin/python -m pip install --quiet --upgrade pip
+    .venv/bin/python -m pip install --quiet $PACKAGES
+    .venv/bin/python -c "import numpy, scipy, sklearn, pandas, pyarrow, matplotlib" \
+        || { echo "Installing packages into .venv failed; see the pip output above"; exit 1; }
 fi
-.venv/bin/python -c "import numpy, scipy, sklearn, pandas, pyarrow, matplotlib" \
-    || { echo "The .venv is missing packages: .venv/bin/pip install -r requirements.txt"; exit 1; }
+echo "Python environment ok: $(.venv/bin/python --version)"
 
 # 2. Input data (not in git)
 missing=0
