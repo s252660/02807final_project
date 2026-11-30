@@ -333,6 +333,14 @@ class Pipeline:
 
         # 2. Load theta: song mixture
         self.theta, self.has_lyrics = load_theta(lda_path, self.old_song, self.n_songs)
+
+        # Handle mismatched lyrics: some songs have lyrics that come from a different song, so we are excluding them
+        meta = pd.read_parquet(data / "song_meta.parquet", columns=["song", "mismatched"]).sort_values("song")
+        wrong_lyrics = meta["mismatched"].to_numpy(dtype=bool) & self.has_lyrics
+        self.has_lyrics &= ~wrong_lyrics
+        self.theta[wrong_lyrics] = 0
+        print(f"excluded {wrong_lyrics.sum():,} songs whose lyrics come from mismatched tracks")
+
         norms = np.linalg.norm(self.theta, axis=1, keepdims=True)
         self.theta_n = self.theta / np.maximum(norms, 1e-12)
 
