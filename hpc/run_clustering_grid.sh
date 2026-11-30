@@ -14,6 +14,7 @@
 # One e-mail is sent when everything is done (when the summary job ends, with its output and the final table).
 # Another address: NOTIFY_EMAIL=you@dtu.dk bash hpc/run_clustering_grid.sh
 set -euo pipefail
+trap 'echo "run_clustering_grid.sh stopped at line $LINENO (exit code $?)" >&2' ERR
 cd "$(dirname "$0")/.."
 NOTIFY_EMAIL="${NOTIFY_EMAIL:-s224343@dtu.dk}"
 
@@ -58,7 +59,7 @@ fi
 
 # 3. Submit
 mkdir -p hpc/logs data/clustering/grid/runs
-done_runs=$(ls data/clustering/grid/runs/*.json 2>/dev/null | wc -l)
+done_runs=$(find data/clustering/grid/runs -name "*.json" | wc -l)
 echo "Finished grid runs so far: $done_runs / 90"
 
 grid_job=$(bsub < hpc/kmeans_grid.sh | sed -n 's/^Job <\([0-9]*\)>.*/\1/p')
