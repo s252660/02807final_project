@@ -38,13 +38,13 @@ RECOMMENDATIONS = [
 
 # Topic IDs correspond to the rows of phi/theta in the saved model.
 TOPIC_NAMES = {
-    0: "Religion/Death",
-    1: "Eros Love",
-    2: "Rap/profanity",
-    3: "Nostalgia home",
-    4: "Dance love",
-    5: "Aphrodite love",
-    6: "Spanish (language)",
+    0: "Nostalgia home",
+    1: "Spanish (language)",
+    2: "Eros Love",
+    3: "Rap/profanity",
+    4: "Party",
+    5: "Dance love",
+    6: "Religion/Aphrodite love",
 }
 
 

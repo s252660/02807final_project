@@ -9,7 +9,7 @@ Inputs (all in data/):
 
     song_meta.parquet                                       scripts/build_song_metadata.py (--user only)
 
-    k7_a0.143_b0.1_seed0/model.npz                          LDA K=7, alpha = 1/K: the model whose topics are named
+    lda_grid_search/k7_a0.143_b0.1_seed0/model.npz          LDA K=7, alpha = 1/K: the model whose topics are named
                                                             in analyze_apriori_lda.TOPIC_NAMES
 
 Outputs (data/hybrid/):
@@ -61,7 +61,7 @@ METHODS = ("clustering", "apriori")
 # LDA: the K=7, alpha = 1/K Gibbs run whose topics were named by hand (analyze_apriori_lda.py). The names
 # only fit this run: another run numbers its topics differently.
 # Gibbs, seed 0, alpha = 1/7, beta = 0.1, 200 sweeps; saved by LDA.save (scripts/lda_gibbs.py).
-DEFAULT_LDA = Path("k7_a0.143_b0.1_seed0") / "model.npz"
+DEFAULT_LDA = Path("lda_grid_search") / "k7_a0.143_b0.1_seed0" / "model.npz"
 
 
 # 2. Data loading and processing functions
