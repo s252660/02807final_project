@@ -92,20 +92,22 @@ and the choice for one user.
 
 ## Clustering grid on the DTU HPC
 
-`notebooks/clustering.ipynb` and the HPC grid share their code in `scripts/clustering_lib.py`. The grid runs
-spherical k-means for k = 50…1000, binary vs IDF weighting and 5 seeds (90 tasks), chooses k by the
-one-standard-error rule on 10,000 validation users, and evaluates the choice against controls (most popular,
-random clusters with the same sizes, genre as clusters).
+The grid runs spherical k-means (`scripts/clustering_lib.py`) on the project dataset from part 1 of
+`final_project.ipynb`: k = 50…3000, binary weighting, 5 seeds (60 tasks). It chooses k by the one-standard-error rule
+on 10,000 validation users and evaluates the choice against controls (most popular, random clusters with the same
+sizes, genre as clusters). Training needs the HPC (the dense centroids alone are 11.5 GB at k = 3000); recommending
+with the finished labels runs on a laptop.
 
-1. On the HPC, clone the repository. On your laptop, from the repository root, copy the two input files
-   (`<user>` = your DTU user name, `<repo>` = the path of the clone on the HPC):
+1. Build `data/processed/` with part 1 of `final_project.ipynb`, clone the repository on the HPC, and copy the two
+   input files there (`<user>` = your DTU user name, `<repo>` = the path of the clone on the HPC):
 
    ```bash
-   scp data/filtered_100_10.npz data/song_meta.parquet <user>@transfer.gbar.dtu.dk:<repo>/data/
+   scp data/processed/filtered_100_10.npz data/processed/song_meta.parquet <user>@transfer.gbar.dtu.dk:<repo>/data/processed/
    ```
 
 2. On an HPC login node, run one script. It creates `.venv` if needed, checks the data, and submits the grid
-   (`hpc/kmeans_grid.sh`) and the summary job that waits for it (`hpc/kmeans_grid_summary.sh`):
+   (`hpc/kmeans_grid.sh`, as two arrays: k ≤ 1000 with 24 GB, larger k with 72 GB) and the summary job that waits
+   for both (`hpc/kmeans_grid_summary.sh`):
 
    ```bash
    bash hpc/run_clustering_grid.sh        # if Python is too old: module load python3/<version> first
@@ -115,19 +117,12 @@ random clusters with the same sizes, genre as clusters).
    One e-mail is sent when everything is done (default s224343@dtu.dk; another address:
    `NOTIFY_EMAIL=you@dtu.dk bash hpc/run_clustering_grid.sh`).
 
-3. Copy the summary back (on your laptop) and open section 9 of the notebook:
+3. Copy the summary back (on your laptop); part 4 of `final_project.ipynb` loads `kmeans_selected.parquet` from it:
 
    ```bash
-   scp -r <user>@transfer.gbar.dtu.dk:<repo>/data/clustering/grid/summary data/clustering/grid/
+   scp -r <user>@transfer.gbar.dtu.dk:<repo>/data/clustering/grid_lyrics/summary data/clustering/grid_lyrics/
    ```
 
-One task by hand: `python scripts/run_kmeans_grid.py --k 300 --seed 0 --weighting binary`;
+Runs and summary go to `data/clustering/grid_lyrics/`, apart from the earlier grid on the full catalogue
+(`data/clustering/grid/`). One task by hand: `python scripts/run_kmeans_grid.py --k 300 --seed 0`;
 the task list: `python scripts/run_kmeans_grid.py --list`.
-
-### Extension to larger k
-
-The first grid's hit rate was still rising at k = 1000, so `bash hpc/run_clustering_grid_ext.sh` (after the first
-grid, same `.venv`) adds k = 1500, 2000, 3000 (binary, 5 seeds, 15 tasks of 72 GB). It does not overwrite anything:
-the new runs are added to `data/clustering/grid/runs/`, and the summary of all runs goes to
-`data/clustering/grid/summary_ext/` (copy that folder back the same way). Training needs the HPC (the dense
-centroids alone are 11.5 GB at k = 3000); recommending with the finished labels runs on a laptop.

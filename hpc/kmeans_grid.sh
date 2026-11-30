@@ -1,12 +1,10 @@
 #!/bin/bash
-# One task of the spherical k-means grid (90 tasks: 9 k x 2 weightings x 5 seeds).
-# Submitted by hpc/run_clustering_grid.sh; see scripts/run_kmeans_grid.py --list for the task order.
-#BSUB -J kmeans_grid[1-90]%30
+# One task of the spherical k-means grid on the project dataset (60 tasks: 12 k x 5 seeds, binary weighting).
+# Submitted twice by hpc/run_clustering_grid.sh, which sets the job name, memory and time limit:
+# tasks 1-45 (k <= 1000) with 24 GB and tasks 46-60 (k = 1500-3000) with 72 GB.
+# Task list: python scripts/run_kmeans_grid.py --list
 #BSUB -q hpc
 #BSUB -n 4
-#BSUB -R "span[hosts=1]"
-#BSUB -R "rusage[mem=6GB]"
-#BSUB -W 02:00
 #BSUB -oo hpc/logs/kmeans_%J_%I.out
 #BSUB -eo hpc/logs/kmeans_%J_%I.err
 
