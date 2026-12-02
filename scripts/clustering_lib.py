@@ -1,7 +1,8 @@
 """Shared code for the clustering recommender (notebooks/clustering.ipynb and the HPC grid).
 
-Everything here works on the filtered dataset (data/filtered_100_10.npz), where songs and users are numbered
-0..n-1. Songs are rows of a sparse song x user matrix with unit-length rows, so Euclidean distance between rows
+Everything here works on the project's dataset, data/processed/filtered_100_10.npz (songs with lyrics,
+>= 100 listeners, users with >= 10 songs; built by part 1 of final_project.ipynb), where songs and users are
+numbered 0..n-1. Songs are rows of a sparse song x user matrix with unit-length rows, so Euclidean distance between rows
 follows cosine distance.
 
 Contents
@@ -20,15 +21,21 @@ from sklearn.preprocessing import normalize
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-SEED = 2807            # split seed and base seed; must match notebooks/clustering.ipynb
+PROCESSED = DATA / "processed"                # built by final_project.ipynb, part 1
+DATASET = PROCESSED / "filtered_100_10.npz"
+SONG_META = PROCESSED / "song_meta.parquet"
+GRID = DATA / "clustering" / "grid_lyrics"    # runs/ and summary/ of the HPC grid on this dataset
+SEED = 2807            # split seed and base seed; must match final_project.ipynb
 TEST_FRAC = 0.2        # share of each user's songs that is held out
-N_EVAL_USERS = 10_000  # users for the final numbers (same draw as the notebook)
+N_EVAL_USERS = 10_000  # users for the final numbers (same draw as final_project.ipynb)
 
 
 # 1. Data and split
 
-def load_interactions(path=DATA / "filtered_100_10.npz"):
+def load_interactions(path=DATASET):
     """Return (user, song, n_users, n_songs, npz) from the filtered dataset."""
+    if not Path(path).exists():
+        raise FileNotFoundError(f"{path} is missing: build it with part 1 of final_project.ipynb")
     d = np.load(path)
     user, song = d["user"], d["song"]
     return user, song, int(user.max()) + 1, int(song.max()) + 1, d

@@ -4,7 +4,7 @@ Command (from the repository root, after scripts/run_kmeans_grid.py has run):
     python scripts/summarize_kmeans_grid.py
 
 Steps
-1. Collect data/clustering/grid/runs/*.json: mean and standard deviation of the validation hit rate over seeds,
+1. Collect data/clustering/grid_lyrics/runs/*.json: mean and standard deviation of the validation hit rate over seeds,
    for every (weighting, k), plus Davies-Bouldin, largest cluster, run time.
 2. Stability: mean adjusted Rand index between the seeds of each (weighting, k).
 3. Choice ("one standard error" rule): take the configuration with the best mean validation hit rate; choose the
@@ -14,11 +14,11 @@ Steps
 4. Final evaluation on the 10,000 evaluation users (never used for choosing), same recommender for all:
    most popular | chosen k-means | random clusters with the same sizes | tagtraum genre as clusters.
 
-Output in data/clustering/grid/summary/ (small; copy this folder back from the HPC):
+Output in data/clustering/grid_lyrics/summary/ (small; copy this folder back from the HPC):
     grid_summary.csv       one row per (weighting, k)
     final_eval.csv         hit rate / precision / recall @10 and coverage per method
     choice.json            the chosen configuration and why
-    kmeans_selected.parquet  song, cluster of the chosen run (load in notebooks/clustering.ipynb)
+    kmeans_selected.parquet  song, cluster of the chosen run (loaded in part 4 of final_project.ipynb)
     grid.png               validation hit rate (mean +- sd) and stability against k
 """
 
@@ -111,7 +111,7 @@ def final_eval(choice, runs_dir, n_eval):
 
     chosen = pd.read_parquet(runs_dir / f"{choice['run']}.parquet")["cluster"].to_numpy()
     shuffled = np.random.default_rng(cl.SEED).permutation(chosen)          # same sizes, random membership
-    genre = pd.read_parquet(cl.DATA / "song_meta.parquet")["genre"]
+    genre = pd.read_parquet(cl.SONG_META).sort_values("song")["genre"]
     genre_groups = pd.factorize(genre.fillna("unknown"))[0]
     methods = {
         "most popular": (np.zeros(n_songs, dtype=np.int64), 1),
@@ -128,8 +128,8 @@ def final_eval(choice, runs_dir, n_eval):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--runs", type=Path, default=cl.DATA / "clustering" / "grid" / "runs")
-    ap.add_argument("--out", type=Path, default=cl.DATA / "clustering" / "grid" / "summary")
+    ap.add_argument("--runs", type=Path, default=cl.GRID / "runs")
+    ap.add_argument("--out", type=Path, default=cl.GRID / "summary")
     ap.add_argument("--n-eval", type=int, default=cl.N_EVAL_USERS, help="evaluation users (fewer: faster test)")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)

@@ -1,22 +1,23 @@
 #!/bin/bash
-# Run the whole clustering grid on the DTU HPC with one command (on a login node, from anywhere):
+# Run the clustering grid on the DTU HPC with one command (on a login node, from anywhere):
 #
 #     bash hpc/run_clustering_grid.sh
 #
 # 1. loads the python3 module and creates .venv with the packages the grid needs (or rebuilds a broken one)
-# 2. checks that the input data has been copied to data/
-# 3. submits the grid array (hpc/kmeans_grid.sh, 90 tasks) and the summary job (hpc/kmeans_grid_summary.sh),
-#    which starts automatically when the array has ended.
+# 2. checks the input data: data/processed/ from part 1 of final_project.ipynb
+# 3. submits the grid (hpc/kmeans_grid.sh) as two arrays, k <= 1000 (45 tasks, 24 GB) and k = 1500-3000
+#    (15 tasks, 72 GB), and the summary (hpc/kmeans_grid_summary.sh), which starts when both have ended.
 #
 # Finished tasks are skipped, so running this script again only redoes what is missing.
-# Results: data/clustering/grid/summary/ (copy back to your laptop). Logs: hpc/logs/. Progress: bjobs
+# Results: data/clustering/grid_lyrics/summary/ (copy back to your laptop). Logs: hpc/logs/. Progress: bjobs
 #
-# One e-mail is sent when everything is done (when the summary job ends, with its output and the final table).
+# One e-mail is sent when everything is done (when the summary job ends).
 # Another address: NOTIFY_EMAIL=you@dtu.dk bash hpc/run_clustering_grid.sh
 set -euo pipefail
 trap 'echo "run_clustering_grid.sh stopped at line $LINENO (exit code $?)" >&2' ERR
 cd "$(dirname "$0")/.."
 NOTIFY_EMAIL="${NOTIFY_EMAIL:-s224343@dtu.dk}"
+RUNS=data/clustering/grid_lyrics/runs
 
 # 1. Python environment
 # The module is always loaded: the venv's python needs it, and the jobs inherit this environment from bsub.
@@ -43,38 +44,41 @@ if ! .venv/bin/python -c "import numpy, scipy, sklearn, pandas, pyarrow, matplot
 fi
 echo "Python environment ok: $(.venv/bin/python --version)"
 
-# 2. Input data (not in git)
+# 2. Input data: built by part 1 of final_project.ipynb (not in git)
 missing=0
-for f in data/filtered_100_10.npz data/song_meta.parquet; do
+for f in data/processed/filtered_100_10.npz data/processed/song_meta.parquet; do
     [ -f "$f" ] || { echo "missing: $f"; missing=1; }
 done
 if [ "$missing" = 1 ]; then
     cat <<EOF
 
-Copy the data from your laptop (run there, from the repository root):
-    scp data/filtered_100_10.npz data/song_meta.parquet ${USER}@transfer.gbar.dtu.dk:$(pwd)/data/
+Build data/processed/ with part 1 of final_project.ipynb (on a machine with the raw data), then copy the two
+files here (run on that machine, from the repository root):
+    scp data/processed/filtered_100_10.npz data/processed/song_meta.parquet ${USER}@transfer.gbar.dtu.dk:$(pwd)/data/processed/
 EOF
     exit 1
 fi
 
 # 3. Submit
-mkdir -p hpc/logs data/clustering/grid/runs
-done_runs=$(find data/clustering/grid/runs -name "*.json" | wc -l)
-echo "Finished grid runs so far: $done_runs / 90"
+mkdir -p hpc/logs data/processed "$RUNS"
+echo "Finished grid runs so far: $(find "$RUNS" -name "*.json" | wc -l) / 60"
 
-grid_job=$(bsub < hpc/kmeans_grid.sh | sed -n 's/^Job <\([0-9]*\)>.*/\1/p')
-[ -n "$grid_job" ] || { echo "Submitting the grid failed"; exit 1; }
-summary_job=$(bsub -w "ended(${grid_job})" -N -u "$NOTIFY_EMAIL" < hpc/kmeans_grid_summary.sh \
-              | sed -n 's/^Job <\([0-9]*\)>.*/\1/p')
-[ -n "$summary_job" ] || { echo "Submitting the summary job failed (the grid $grid_job is running)"; exit 1; }
+submit() { bsub "$@" < hpc/kmeans_grid.sh | sed -n 's/^Job <\([0-9]*\)>.*/\1/p'; }
+small=$(submit -J "kmeans_grid[1-45]%30" -R "span[hosts=1] rusage[mem=6GB]" -W 02:00)
+large=$(submit -J "kmeans_grid_large[46-60]%15" -R "span[hosts=1] rusage[mem=18GB]" -W 04:00)
+[ -n "$small" ] && [ -n "$large" ] || { echo "Submitting the grid failed"; exit 1; }
+summary=$(bsub -w "ended(${small}) && ended(${large})" -N -u "$NOTIFY_EMAIL" < hpc/kmeans_grid_summary.sh \
+          | sed -n 's/^Job <\([0-9]*\)>.*/\1/p')
+[ -n "$summary" ] || { echo "Submitting the summary job failed (the grid is running: $small, $large)"; exit 1; }
 
 cat <<EOF
-Submitted grid array  $grid_job  (90 tasks, at most 30 at a time)
-Submitted summary job $summary_job (starts when the grid has ended)
-E-mail to $NOTIFY_EMAIL when everything is done (summary job finished, with the final table)
+Submitted grid, k <= 1000:     $small  (45 tasks, 24 GB each)
+Submitted grid, k = 1500-3000: $large  (15 tasks, 72 GB each)
+Submitted summary job          $summary (starts when both have ended)
+E-mail to $NOTIFY_EMAIL when everything is done
 
-Follow progress:   bjobs                     (or: bjobs -A $grid_job)
-Logs:              hpc/logs/kmeans_${grid_job}_<task>.out
+Follow progress:   bjobs
+Logs:              hpc/logs/kmeans_<job>_<task>.out
 Copy results back (on your laptop, from the repository root):
-    scp -r ${USER}@transfer.gbar.dtu.dk:$(pwd)/data/clustering/grid/summary data/clustering/grid/
+    scp -r ${USER}@transfer.gbar.dtu.dk:$(pwd)/data/clustering/grid_lyrics/summary data/clustering/grid_lyrics/
 EOF

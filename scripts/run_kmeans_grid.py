@@ -5,10 +5,11 @@ Commands (from the repository root):
     python scripts/run_kmeans_grid.py --k 300 --seed 0 --weighting binary
     python scripts/run_kmeans_grid.py --list                print the grid
 
-Grid: K_VALUES x WEIGHTINGS x N_SEEDS = 9 x 2 x 5 = 90 tasks. Seed s means k-means seed SEED + s; the train/test
-split is always the notebook's (seed 2807), so every task is evaluated on the same held-out songs.
+Grid: K_VALUES x WEIGHTINGS x N_SEEDS = 12 x 1 x 5 = 60 tasks, ordered by k (tasks 1-45: k <= 1000, 46-60: larger k,
+which need more memory). Seed s means k-means seed SEED + s; the train/test split is final_project.ipynb's
+(seed 2807), so every task is evaluated on the same held-out songs. Data: data/processed/filtered_100_10.npz.
 
-Output in data/clustering/grid/runs/ (or --out):
+Output in data/clustering/grid_lyrics/runs/ (or --out):
     {name}.json      k, weighting, seed, validation hit rate etc., Davies-Bouldin, largest cluster, inertia, time
     {name}.parquet   cluster label of every song (column `cluster`, row i = song i)
 A task whose .json already exists is skipped, so a failed array can simply be resubmitted.
@@ -26,8 +27,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clustering_lib as cl
 
-K_VALUES = [50, 100, 150, 200, 300, 400, 500, 750, 1000]
-WEIGHTINGS = ["binary", "idf"]
+K_VALUES = [50, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000]
+WEIGHTINGS = ["binary"]          # IDF weighting gave the same hit rate on the full catalogue
 N_SEEDS = 5
 
 
@@ -44,9 +45,9 @@ def main():
     ap.add_argument("--task", type=int, help="1-based task index into the grid")
     ap.add_argument("--k", type=int)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--weighting", choices=WEIGHTINGS, default="binary")
+    ap.add_argument("--weighting", choices=["binary", "idf"], default="binary")
     ap.add_argument("--n-val", type=int, default=10_000, help="validation users")
-    ap.add_argument("--out", type=Path, default=cl.DATA / "clustering" / "grid" / "runs")
+    ap.add_argument("--out", type=Path, default=cl.GRID / "runs")
     ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
 

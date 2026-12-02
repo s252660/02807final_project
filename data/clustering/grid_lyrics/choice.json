@@ -1,0 +1,12 @@
+{
+ "weighting": "binary",
+ "k": 3000,
+ "seed": 2,
+ "run": "k3000_binary_s2",
+ "val_hit_rate": 0.33542,
+ "val_hit_rate_std": 0.006286254846886198,
+ "best_k": 3000,
+ "best_val_hit_rate": 0.33542,
+ "best_se": 0.005494974282014434,
+ "rule": "smallest k within one standard error of the best mean validation hit rate"
+}
