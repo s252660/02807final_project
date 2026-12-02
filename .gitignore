@@ -220,6 +220,11 @@ __marimo__/
 .streamlit/secrets.toml
 data/*
 !data/.gitkeep
+# Small results of the HPC clustering grid (labels of the selected run, summary, figures)
+!data/clustering/
+data/clustering/*
+!data/clustering/grid_lyrics/
+data/clustering/grid_lyrics/runs/
 
 # HPC job logs
 hpc/logs/*
