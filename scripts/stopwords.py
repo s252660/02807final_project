@@ -88,9 +88,38 @@ PORTUGUESE_STOP_WORDS = {
     "uns", "vai", "vamos", "vão", "você", "vocês",
 }
 
+ITALIAN_STOP_WORDS = {
+    "a", "ad", "agl", "agli", "ai", "al", "all", "alla", "alle", "allo",
+    "anche", "ancora", "avere", "aveva", "avevano", "ben", "che", "chi",
+    "ci", "ciò", "cio", "coi", "col", "come", "con", "contro", "cosa",
+    "cui", "da", "dagl", "dagli", "dai", "dal", "dall", "dalla", "dalle",
+    "dallo", "degl", "degli", "dei", "del", "dell", "della", "delle", "dello",
+    "dentro", "di", "dov", "dove", "e", "è", "ed", "egli", "ella", "era",
+    "erano", "essere", "essi", "fa", "fanno", "fare", "fatto", "fo", "fra",
+    "fu", "fui", "furono", "già", "gia", "gli", "ha", "hai", "hanno", "ho",
+    "i", "il", "in", "io", "l", "la", "là", "le", "lei", "li", "lì", "lo",
+    "loro", "lui", "ma", "mai", "me", "meno", "mi", "mia", "mie", "miei",
+    "mio", "molto", "ne", "né", "negl", "negli", "nei", "nel", "nell",
+    "nella", "nelle", "nello", "no", "noi", "non", "nostra", "nostre",
+    "nostri", "nostro", "o", "ogni", "ora", "per", "perché", "perche",
+    "però", "pero", "più", "piu", "pochi", "poco", "poi", "prima", "può",
+    "puo", "qua", "quale", "quali", "quando", "quanta", "quante", "quanti",
+    "quanto", "quasi", "quella", "quelle", "quelli", "quello", "questa",
+    "queste", "questi", "questo", "qui", "quindi", "sarà", "sara", "saranno",
+    "se", "sé", "sei", "sempre", "senza", "si", "sì", "sia", "siamo", "siano",
+    "siete", "so", "solo", "sono", "sopra", "sotto", "sta", "stai", "stanno",
+    "stare", "stata", "state", "stati", "stato", "stava", "stavano", "sto",
+    "su", "sua", "sue", "sugl", "sugli", "sui", "sul", "sull", "sulla",
+    "sulle", "sullo", "suo", "suoi", "te", "ti", "tra", "tu", "tua", "tue",
+    "tuo", "tuoi", "tutta", "tutte", "tutti", "tutto", "un", "una", "uno",
+    "va", "vai", "vanno", "vi", "via", "voi", "volta", "volte", "vostra",
+    "vostre", "vostri", "vostro",
+}
+
 STOP_WORDS_BY_LANGUAGE = {
     "german": GERMAN_STOP_WORDS,
     "french": FRENCH_STOP_WORDS,
+    "italian": ITALIAN_STOP_WORDS,
     "portuguese": PORTUGUESE_STOP_WORDS,
     "spanish": SPANISH_STOP_WORDS,
 }
@@ -99,3 +128,5 @@ ALL_STOP_WORDS = (
     set(ENGLISH_STOP_WORDS)
     | set().union(*STOP_WORDS_BY_LANGUAGE.values())
 )
+
+
